@@ -65,6 +65,11 @@ on:
         required: false
         type: boolean
         default: false
+      apply_parallelism:
+        description: "Number of resources terraform applies at once (terraform's own default is 10). Use 1 for APIs that cannot take concurrent writes, such as Zitadel's instance settings."
+        required: false
+        type: number
+        default: 10
     secrets:
       arm_client_secret:
         description: "Azure arm client secret"
@@ -237,7 +242,7 @@ jobs:
 
       - name: Apply terraform plan
         if: ${{ inputs.allow_deploy }}
-        run: terraform apply -auto-approve=true ${{ inputs.environment_name }}.tfplan
+        run: terraform apply -auto-approve=true -parallelism=${{ inputs.apply_parallelism }} ${{ inputs.environment_name }}.tfplan
         working-directory: ${{ inputs.working_directory }}
 
       - name: Cancelling parallel jobs if needed
