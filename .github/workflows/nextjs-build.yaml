@@ -14,6 +14,11 @@ on:
         required: false
         default: "24.x"
         type: string
+      package_manager:
+        description: "The JavaScript package manager to use: 'yarn' (default) or 'pnpm'"
+        required: false
+        default: "yarn"
+        type: string
       setup_files:
         required: false
         type: string
@@ -61,9 +66,24 @@ jobs:
       run:
         shell: bash
 
+    env:
+      PACKAGE_MANAGER: ${{ inputs.package_manager }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Validate package manager
+        run: |
+          case "$PACKAGE_MANAGER" in
+            yarn|pnpm)
+              echo "Using package manager: $PACKAGE_MANAGER"
+              ;;
+            *)
+              echo "::error::Unsupported package_manager '$PACKAGE_MANAGER'. Expected 'yarn' or 'pnpm'."
+              exit 1
+              ;;
+          esac
 
       - name: Setup node
         uses: actions/setup-node@v4
@@ -71,7 +91,14 @@ jobs:
           node-version: '${{ inputs.node_version }}'
 
       - name: Install yarn
+        if: ${{ inputs.package_manager == 'yarn' }}
         run: npm install -g yarn
+
+      - name: Setup pnpm
+        if: ${{ inputs.package_manager == 'pnpm' }}
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ${{ inputs.working_directory }}/package.json
 
       - name: Authenticate npm feed
         if: ${{ inputs.use_npm_auth }}
@@ -83,11 +110,11 @@ jobs:
 
       - name: Install
         working-directory: ${{ inputs.working_directory }}
-        run: yarn install --frozen-lockfile
+        run: $PACKAGE_MANAGER install --frozen-lockfile
 
       - name: Lint
         working-directory: ${{ inputs.working_directory }}
-        run: yarn lint
+        run: $PACKAGE_MANAGER lint
 
       - name: Update version file
         if: ${{ inputs.version_file_path != '' && inputs.version != '' }}
@@ -108,11 +135,11 @@ jobs:
 
       - name: Test and coverage
         working-directory: ${{ inputs.working_directory }}
-        run: yarn coverage
+        run: $PACKAGE_MANAGER coverage
 
       - name: Build
         working-directory: ${{ inputs.working_directory }}
-        run: yarn build
+        run: $PACKAGE_MANAGER build
 
       - name: Prepare artifact
         working-directory: ${{ inputs.working_directory }}
