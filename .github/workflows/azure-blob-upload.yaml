@@ -12,7 +12,7 @@ on:
         type: string
       environment_name:
         description: "The environment this is running in. This is used to determine the concurrency group for the job runs"
-        required: true
+        required: false
         type: string
       allow_deploy:
         description: "Allow the deploy to run. This is used to determine if the deploy job should run or not"
