@@ -26,6 +26,11 @@ on:
         required: false
         type: string
         default: ""
+      package_manager:
+        description: "The JavaScript package manager to use: 'yarn' (default) or 'pnpm'"
+        required: false
+        type: string
+        default: "yarn"
     secrets:
       cypressUserPassword:
         description: "The cypress use password"
@@ -44,24 +49,47 @@ jobs:
       run:
         shell: bash
 
+    env:
+      PACKAGE_MANAGER: ${{ inputs.package_manager }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install yarn
-        working-directory: ${{ inputs.working_directory }}
+      - name: Validate package manager
         run: |
-          npm install -g yarn
+          case "$PACKAGE_MANAGER" in
+            yarn|pnpm)
+              echo "Using package manager: $PACKAGE_MANAGER"
+              ;;
+            *)
+              echo "::error::Unsupported package_manager '$PACKAGE_MANAGER'. Expected 'yarn' or 'pnpm'."
+              exit 1
+              ;;
+          esac
 
-      - name: Yarn install dependencies
+      - name: Install yarn
+        if: ${{ inputs.package_manager == 'yarn' }}
+        run: npm install -g yarn
+
+      - name: Setup pnpm
+        if: ${{ inputs.package_manager == 'pnpm' }}
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: ${{ inputs.working_directory }}/package.json
+
+      - name: Install dependencies
         working-directory: ${{ inputs.working_directory }}
         run: |
-          yarn install
+          if [ "$PACKAGE_MANAGER" = "pnpm" ]; then
+            pnpm install --frozen-lockfile
+          else
+            yarn install
+          fi
 
       - name: Lint
         working-directory: ${{ inputs.working_directory }}
-        run: |
-          yarn lint
+        run: $PACKAGE_MANAGER lint
 
       - name: Cypress run
         id: cypress_run
@@ -71,7 +99,7 @@ jobs:
           CYPRESS_cypressUserPassword: '${{ secrets.cypressUserPassword }}'
           CYPRESS_cypressApiKey: '${{ secrets.cypressApiKey }}'
         run: |
-          yarn cypress run --config baseUrl=${{ inputs.base_url }}  ${{ inputs.command_line_args }}
+          $PACKAGE_MANAGER cypress run --config baseUrl=${{ inputs.base_url }}  ${{ inputs.command_line_args }}
         continue-on-error: true
 
       - name: Upload test results
