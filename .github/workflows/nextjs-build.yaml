@@ -31,6 +31,11 @@ on:
         description: "Whether to upload the artifact or not"
         required: true
         type: boolean
+      lint_script:
+        description: "The package.json script run as the lint step"
+        required: false
+        default: "lint"
+        type: string
       use_npm_auth:
         description: "Whether to authenticate to an npm feed or not"
         required: false
@@ -114,7 +119,7 @@ jobs:
 
       - name: Lint
         working-directory: ${{ inputs.working_directory }}
-        run: $PACKAGE_MANAGER lint
+        run: $PACKAGE_MANAGER ${{ inputs.lint_script }}
 
       - name: Update version file
         if: ${{ inputs.version_file_path != '' && inputs.version != '' }}
