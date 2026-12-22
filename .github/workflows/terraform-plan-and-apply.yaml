@@ -175,6 +175,7 @@ jobs:
       - name: Wait for approval
         uses: trstringer/manual-approval@v1
         if: ${{ inputs.manual_approval }}
+        timeout-minutes: 3
         with:
           secret: ${{ github.token }}
           approvers: mtnvencenzo
